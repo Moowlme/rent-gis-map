@@ -10,6 +10,7 @@ const names=['10 分钟','15 分钟','20 分钟','小区','地铁站','便利店
 const auto=['骑行时间','靠近地铁','购物便利'],preset=[...auto,'租金满意度','居住品质','停车充电','环境舒适度']
 let data,candidates,origin,mode,selected,ranking=[],route=L.layerGroup().addTo(map),marker
 const startPoint=[120.181834,30.142456]
+map.createPane('areaPane').style.zIndex=350
 map.setView(ll(s.point||startPoint),13)
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL'}).addTo(map)
 for(const i of [6,2,1,0,7,5,4,3]){
@@ -87,8 +88,9 @@ function compute(){
  }
  for(let i=2;i>=0;i--){
   groups[i].clearLayers()
-  for(const [weight,opacity] of [[17,.23],[4,.78]])L.polyline(lines[i],{color:colors[i],weight,opacity,interactive:false}).addTo(groups[i])
+  for(const [weight,opacity] of [[3,.68]])L.polyline(lines[i],{color:colors[i],weight,opacity,interactive:false}).addTo(groups[i])
  }
+ drawAreas(reachable,speed)
  candidates=[]
  for(const p of [...data.homes,...s.places]){
   const [v,d]=snap(p)
@@ -225,3 +227,35 @@ $('home').onclick=()=>map.setView(ll(s.point||startPoint),13)
 $('limit').onchange=$('search').oninput=()=>{if(candidates)render()}
 weights()
 fetch('data.json').then(r=>r.json()).then(d=>{data=d;build()}).catch(err=>{$('hint').textContent='路网加载失败，请刷新重试';console.error(err)})
+function drawAreas(reachable,speed){
+ // 20 m raster, up to 300 m of off-network interpolation.
+ const size=800,step=20,half=size/2
+ const values=new Float32Array(size*size).fill(Infinity)
+ for(const v of reachable){
+  const x=Math.round(half+(v.p[0]-origin[0])*96300/step)
+  const y=Math.round(half-(v.p[1]-origin[1])*111000/step)
+  for(let j=-15;j<=15;j++)for(let k=-15;k<=15;k++){
+   if(j*j+k*k>225||x+k<0||x+k>=size||y+j<0||y+j>=size)continue
+   const idx=(y+j)*size+x+k
+   values[idx]=Math.min(values[idx],v.t/10+Math.sqrt(j*j+k*k)*step/speed)
+  }
+ }
+ const dx=half*step/96300,dy=half*step/111000
+ const bounds=[[origin[1]-dy,origin[0]-dx],[origin[1]+dy,origin[0]+dx]]
+ for(let i=2;i>=0;i--){
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=size
+  const ctx=canvas.getContext('2d'),img=ctx.createImageData(size,size)
+  const rgb=colors[i].slice(1).match(/../g).map(c=>parseInt(c,16))
+  const limit=[600,900,1200][i]
+  values.forEach((t,n)=>{
+   if(t>limit)return
+   const border=values[n-1]>limit||values[n+1]>limit||values[n-size]>limit||values[n+size]>limit
+   img.data.set(rgb,4*n)
+   img.data[4*n+3]=border?195:46
+  })
+  ctx.putImageData(img,0,0)
+  L.imageOverlay(canvas.toDataURL(),bounds,{zIndex:3-i,interactive:false,pane:'areaPane'}).addTo(groups[i])
+ }
+}
+

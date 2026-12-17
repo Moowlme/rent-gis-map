@@ -26,7 +26,7 @@ dialog{border:0;border-radius:14px;width:min(420px,95vw);color:inherit;padding:2
 <div id="weights"></div>
 <section><select id="kind"></select><button id="add" class="primary">＋ 添加指标</button></section>
 <p id="note"></p>
-<details><summary>计算方法与数据局限</summary><p>基于 OpenStreetMap 道路反向计算最短时间，含起终点直线接驳，每个已标注信号灯加 15 秒。彩色范围为各时限内路段的示意缓冲带，边界以小区时间为准。道路方向、限行和入口可能缺失，不能作为导航。</p>
+<details><summary>计算方法与数据局限</summary><p>基于 OpenStreetMap 道路反向计算最短时间，含起终点直线接驳，每个已标注信号灯加 15 秒。等时圈按 20 米网格从路网节点向外估算，最多延伸 300 米，可能跨越水域或围墙，颜色叠加表示累计范围，边界以小区时间为准。道路方向、限行和入口可能缺失，不能作为导航。</p>
 <p>小区为有名称的住宅区域等候选点，可能含村庄或重复区域。地铁、商店按最近已收录站点或门店的直线距离计算，地铁每 1.25 公里得分减半，商店每 15 米减 1 分。骑行 5 分钟内满分，之后每分钟减 3 分。其余指标手填 0–100 分，越高越好。数据仅存当前浏览器。</p></details>
 </aside><article><div id="map"></div><div id="hint">正在加载杭州路网…</div></article>
 <aside><section><h3>小区排行 <small id="count"></small></h3><select id="limit"><option>10</option><option>15</option><option selected>20</option></select>分钟内</section>
@@ -34,4 +34,5 @@ dialog{border:0;border-radius:14px;width:min(420px,95vw);color:inherit;padding:2
 <p>点击小区查看路线、填写评分。虚线为估算接驳。</p><div id="list"></div></aside></main>
 <dialog id="edit"></dialog>
 <script src="leaflet.js"></script><script src="app.js"></script></html>
+
 
