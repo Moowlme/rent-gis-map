@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>住哪里 · 杭州骑行选房</title>
+<link rel="stylesheet" href="leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 system-ui;color:#18363b;background:#f5f7f7}
+header,section,.row{display:flex;align-items:center;gap:10px}header{background:#12383d;color:white;height:66px;padding:0 22px}header b{font-size:21px;letter-spacing:2px}header span{color:#ace1d5}
+main{display:grid;grid-template-columns:300px 1fr 330px;height:calc(100dvh - 66px)}aside{overflow:auto;background:white;padding:18px}
+section{justify-content:space-between;margin:6px 0}h3{font-size:16px;margin:0}small,p{color:#607579;font-size:12px}hr{border:none;border-top:1px solid #e3eceb;margin:17px 0}
+button,select,input{font:inherit;color:inherit;min-width:0;border:1px solid #d7e4e2;border-radius:7px;background:white;padding:5px 8px;accent-color:#008679}
+button{cursor:pointer}button:hover,.chosen{background:#e5f6ef;border-color:#008679}button.primary{background:#007c70;color:white}input[type=range]{width:100%;margin:0;padding:0}input[type=number]{width:62px}
+#map{height:100%;background:#e6eeed}article{position:relative;min-width:0}#hint{position:absolute;bottom:28px;left:5%;max-width:90%;z-index:500;background:#12383d;color:white;padding:8px 13px;border-radius:9px;pointer-events:none}
+#layers{display:grid;grid-template-columns:1fr 1fr;gap:9px}i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.card{text-align:left;width:100%;margin:5px 0;padding:10px}.card strong{color:#00796e;font-size:19px}.card b{overflow-wrap:anywhere}.num{color:#829698}
+.pin{border-radius:50%;border:2px solid white;box-shadow:0 2px 6px #12383d66;text-align:center;background:#007c70;color:white;font:bold 13px/24px system-ui}
+dialog{border:0;border-radius:14px;width:min(420px,95vw);color:inherit;padding:22px}dialog::backdrop{background:#12383d66}
+@media(max-width:980px){main{grid-template-columns:260px 1fr}aside:last-child{grid-column:1/-1;overflow:visible}main{grid-template-rows:70vh auto}}
+@media(max-width:650px){main{display:flex;flex-direction:column;height:auto}article{height:55dvh;order:-1}header{padding:0 12px;font-size:12px}header b{font-size:17px}aside{overflow:visible}}
+</style>
+<header><b>住哪里</b><span>杭州 / 萧山</span><div style="flex:1"></div>电瓶车通勤 · 先临三维 D 座</header>
+<main><aside>
+<section><h3>通勤终点</h3><button id="move">地图校准</button></section>
+<p id="locationText">正在读取路网…</p>
+<section>骑行均速 <select id="speed"><option>15</option><option selected>18</option><option>20</option><option>22</option></select> km/h</section>
+<hr><section><h3>地图图层</h3><button id="home">回到终点</button></section><div id="layers"></div>
+<hr><section><h3>评分权重</h3><button id="reset">恢复默认</button></section>
+<div id="weights"></div>
+<section><select id="kind"></select><button id="add" class="primary">＋ 添加指标</button></section>
+<p id="note"></p>
+<details><summary>计算方法与数据局限</summary><p>基于 OpenStreetMap 道路反向计算最短时间，含起终点直线接驳，每个已标注信号灯加 15 秒。彩色范围为各时限内路段的示意缓冲带，边界以小区时间为准。道路方向、限行和入口可能缺失，不能作为导航。</p>
+<p>小区为有名称的住宅区域等候选点，可能含村庄或重复区域。地铁、商店按最近已收录站点或门店的直线距离计算，地铁每 1.25 公里得分减半，商店每 15 米减 1 分。骑行 5 分钟内满分，之后每分钟减 3 分。其余指标手填 0–100 分，越高越好。数据仅存当前浏览器。</p></details>
+</aside><article><div id="map"></div><div id="hint">正在加载杭州路网…</div></article>
+<aside><section><h3>小区排行 <small id="count"></small></h3><select id="limit"><option>10</option><option>15</option><option selected>20</option></select>分钟内</section>
+<section><input style="width:100%" id="search" placeholder="搜索候选小区"><button style="white-space:nowrap" id="newPlace">地图加点</button></section>
+<p>点击小区查看路线、填写评分。虚线为估算接驳。</p><div id="list"></div></aside></main>
+<dialog id="edit"></dialog>
+<script src="leaflet.js"></script><script src="app.js"></script></html>
+
