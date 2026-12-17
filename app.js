@@ -22,7 +22,7 @@ const save=()=>localStorage.rentGIS=JSON.stringify(s)
 const ll=([x,y])=>[y,x],dist=(a,b)=>Math.hypot((a[0]-b[0])*96300,(a[1]-b[1])*111000)
 const map=L.map('map',{preferCanvas:true}),groups={},nodes=new Map()
 const colors=['#009a77','#da9d28','#d9694c','#007c70','#4750bb','#ac4686','#577585','#ce4854']
-const names=['10 分钟','15 分钟','20 分钟','小区','地铁站','生活配套','骑行路网','信号灯']
+const names=['10 分钟','15 分钟','20 分钟','小区','运营地铁站','生活配套','骑行路网','信号灯']
 const auto=['骑行时间','靠近地铁','购物便利','月租','房龄','生活配套'],preset=[...auto,'租金满意度','居住品质','停车充电','环境舒适度']
 let data,candidates,origin,mode,selected,ranking=[],route=L.layerGroup().addTo(map),marker
 let removed=[],onlyFav=false
@@ -36,7 +36,11 @@ $('fav').onclick=()=>{onlyFav=!onlyFav;$('fav').classList.toggle('active',onlyFa
 map.createPane('fallback').style.zIndex=150
 map.createPane('areaPane').style.zIndex=350
 map.setView(ll(s.point||startPoint),13)
-const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL'}).addTo(map)
+const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL'})
+map.attributionControl.addAttribution(tiles.options.attribution)
+const baseLabel=document.createElement('label')
+baseLabel.innerHTML='<input type="checkbox">原始底图（含在建标注）'
+baseLabel.firstChild.onchange=e=>{if(e.target.checked)tiles.addTo(map);else tiles.remove()}
 for(const i of [6,2,1,0,7,5,4,3]){
  groups[i]=L.layerGroup()
  if(s.layers[i]??(i<5))groups[i].addTo(map)
@@ -53,6 +57,7 @@ names.forEach((name,i)=>{
  if(i<3)$('bands').children[i].hidden=!map.hasLayer(groups[i])
  $('layers').append(label)
 })
+$('layers').append(baseLabel)
 function closest(p,items,coord=x=>x){
  let d=Infinity,v
  for(const a of items){
@@ -65,6 +70,7 @@ function build(){
  const backdrop={pane:'fallback',interactive:false,stroke:false,fillOpacity:1}
  for(const [water,pts] of data.landscape)L.polygon(pts.map(ll),{...backdrop,fillColor:water?'#bddfe8':'#d6e6cf'}).addTo(map)
  L.polyline(data.roads.map(r=>r[1].map(ll)),{pane:'fallback',color:'white',weight:3,interactive:false}).addTo(map)
+ if(!data.metro.length)throw Error('地铁运营清单不匹配')
  const lights=new Set(data.lights.map(String))
  for(const [one,pts,ids] of data.roads){
   let prev
@@ -80,6 +86,22 @@ function build(){
   })
  }
  L.polyline(data.roads.map(r=>r[1].map(ll)),{color:colors[6],weight:1,interactive:false}).addTo(groups[6])
+ const streets=L.layerGroup().addTo(map)
+ function labelStreets(){
+  streets.clearLayers()
+  if(map.hasLayer(tiles))return
+  const points=[]
+  for(const p of data.roadLabels){
+   if(!map.getBounds().contains(ll(p)))continue
+   const pos=map.latLngToContainerPoint(ll(p))
+   if(points.some(q=>Math.abs(q.x-pos.x)<115&&Math.abs(q.y-pos.y)<60))continue
+   points.push(pos)
+   L.marker(ll(p),{pane:'shadowPane',interactive:false,icon:L.divIcon({className:'street',html:esc(p[2]),iconSize:[100,18]})}).addTo(streets)
+  }
+ }
+ labelStreets()
+ map.on('moveend',labelStreets)
+ tiles.on('add remove',labelStreets)
  const labels=L.layerGroup()
  for(const p of data.metro){
   L.marker(ll(p),{interactive:false,icon:L.divIcon({className:'metroLabel',html:esc(p[2]),iconAnchor:[-9,9],iconSize:[110,18]})}).addTo(labels)
@@ -282,7 +304,7 @@ function show(c){
  const e=dialog(c.p[2]),[rent,unit,link,year,yearLink]=c.source
  const row=(a,b)=>'<section><small>'+esc(a)+'</small><b>'+esc(b)+'</b></section>'
  const ref=(url,title)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+esc(title)+' ↗</a>'
- e.insertAdjacentHTML('beforeend','<p>'+c.kind+' · 骑行 '+c.t.toFixed(1)+' 分钟 · 估算接驳 '+Math.round(c.d)+' m<br>最近地铁 '+esc(c.station[2])+'站 · 直线 '+Math.round(c.m)+' m</p>'+
+ e.insertAdjacentHTML('beforeend','<p>'+c.kind+' · 骑行 '+c.t.toFixed(1)+' 分钟 · 估算接驳 '+Math.round(c.d)+' m<br>最近运营站 '+esc(c.station[2])+'站 · 直线 '+Math.round(c.m)+' m</p>'+
  '<div class="metrics">'+s.weights.map(([n,w])=>row(n,!w?'不计分':Number.isFinite(value(c,n))?value(c,n).toFixed(1)+' 分':'缺失')).join('')+'</div>'+
  '<h3>房源资料</h3><p>'+(rent?ref('https://hz.zu.anjuke.com/fangyuan/'+link,'整租样本 ¥'+rent+' / 月 · '+unit):'暂无租金样本')+'<br>'+
  (year?ref(yearLink,'参考建成年份 '+year):'建成年份待核')+'<br>查阅于 2026-12-18，单套挂牌不代表小区均价。自填值优先，清空后恢复参考值。</p>')
@@ -354,7 +376,7 @@ $('speed').value=s.speed||18
 $('home').onclick=()=>map.setView(ll(s.point||startPoint),13)
 $('rooms').onchange=$('size').onchange=$('budget').onchange=$('type').onchange=$('complete').onchange=$('sort').onchange=$('limit').onchange=$('search').oninput=()=>{if(candidates)render()}
 weights()
-fetch('data.json?v=22').then(r=>r.json()).then(d=>{data=d;build()}).catch(err=>{$('hint').textContent='路网加载失败，请刷新重试';console.error(err)})
+fetch('data.json?v=23').then(r=>r.json()).then(d=>{data=d;build()}).catch(err=>{$('hint').textContent='路网加载失败，请刷新重试';console.error(err)})
 function drawAreas(reachable,speed){
  // 20 m raster, up to 300 m of off-network interpolation.
  const size=800,step=20,half=size/2
@@ -386,4 +408,5 @@ function drawAreas(reachable,speed){
   L.imageOverlay(canvas.toDataURL(),bounds,{zIndex:3-i,interactive:false,pane:'areaPane'}).addTo(groups[i])
  }
 }
+
 

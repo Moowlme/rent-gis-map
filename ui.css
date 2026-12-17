@@ -57,3 +57,4 @@ dialog section{margin:7px 0}dialog input{width:114px;padding:6px 10px}dialog .me
 @media(max-width:1170px){.card section small{font-size:11px}.card .price{font-size:15px}.card strong{font-size:18px}.meta{gap:8px}}
 #edit label input{flex-shrink:0}
 .metroLabel{font:600 12px/18px system-ui;color:#374a9c;text-shadow:0 1px 2px white,1px 0 white,-1px 0 white,0 -1px white}
+.street{text-align:center;color:#718480;font-size:11px;line-height:18px;text-shadow:0 1px 2px white,1px 0 white;-webkit-text-stroke:.1px;pointer-events:none}

@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>住哪里 · 杭州通勤选房</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23007564'/%3E%3Cpath d='M6 17L16 7L26 17V25H6Z' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="ui.css?v=22"></head>
+<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="ui.css?v=23"></head>
 <body>
 <header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#066855"/><path d="M8 23V15L18 7L28 15V23L18 29Z" fill="none" stroke="white" stroke-width="2.3"/><circle cx="18" cy="18" r="4" fill="#a8f0bc"/></svg>住哪里</div>
 <span class="city">杭州 <em>/</em> 萧山</span><span class="space"></span><button id="newPlace" data-icon="add">添加小区</button><button id="help" data-icon="info">数据说明</button></header>
@@ -40,10 +40,12 @@
 <h3>通勤终点</h3>
 <p><a target="_blank" rel="noopener" href="https://www.bse.cn/uploads/6/file/public/202611/20261123175239_91k822rawo.pdf#page=185">先临三维公司披露文件</a>确认 D 座位于萧山区沿山孔路 111 号。默认选取沿山孔路与园区通道交点（WGS84 120.182624, 30.142389）近似门口，未实测。校准后仅保存在当前浏览器。</p>
 <p>使用 OpenStreetMap 2026-12-18 提取数据，按道路方向反向计算，已收录信号灯每处加 15 秒。住宅中心到最近路网节点按直线接驳，超过 800 m 不入榜。等时面用 20 m 网格插值，延伸上限 300 m，可能跨越水域或围墙。实际电瓶车通行、地铁运营及出入口需另行确认。</p>
+<h3>仅计运营地铁站</h3>
+<p>2026-12-18 按<a href="https://detail.amap.com/ssr/subway/hangzhou-3301" target="_blank" rel="noopener">杭州地铁运营线网</a>逐站核对，当前数据范围保留 41 站，剔除 17 个未确认运营的站点，包括<a href="https://www.hzzx.gov.cn/cshz/content/2026-11/03/content_9366310.htm" target="_blank" rel="noopener">湘滨路、闻堰等在建站</a>。地图标记、排序和评分共用名单。地铁距离按住宅中心到站点直线计算，非实际步行里程。原始底图可能另含在建标注，默认关闭。</p>
 <h3>房源与配套</h3>
 <p>仅统计 1–2 室、面积不超过 70㎡ 的整租样本。未知户型或面积可在“补录小户型”中维护，不进入榜单。报价为 2026-12-18 查阅的单套整租挂牌样本，面积和户型不同，不代表当前可租或小区均价。建成年份来自公开楼盘或房源，可能因楼栋、分期不同。点击小区查来源或用实地信息覆盖。公寓按名称或房源描述归类，未核验产权。限定租金会排除无报价的候选。</p>
 <h3>各项按 100 分计算</h3>
 <p>骑行 5 分钟内满分，此后每分钟减 3 分。地铁直线距离每约 1.25 km 得分减半。月租 1500 元及以下满分，此后每 40 元减 1 分；房龄每年减 3 分。最低均为零。</p>
 <p>生活配套取购物、餐饮、医疗和休闲最近点的平均得分，各类按直线距离每 1 km 减半。OSM 收录较少，最近点可能偏远，可在详情中手填配套分。旧版购物便利每 15 m 减 1 分。</p>
 <p>各项权重自动归一。缺失数据不参与加权，暂估分按已知权重重新折算。需要严格对比时勾选资料齐全。筛除规则和明细可在“查看筛除记录”中检查。收藏、自定义点及录入数据仅保存在本浏览器。</p></dialog>
-<script src="leaflet.js"></script><script src="facts.js?v=22"></script><script src="app.js?v=22"></script></body></html>
+<script src="leaflet.js"></script><script src="facts.js?v=23"></script><script src="app.js?v=23"></script></body></html>
