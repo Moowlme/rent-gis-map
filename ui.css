@@ -58,3 +58,36 @@ dialog section{margin:7px 0}dialog input{width:114px;padding:6px 10px}dialog .me
 #edit label input{flex-shrink:0}
 .metroLabel{font:600 12px/18px system-ui;color:#374a9c;text-shadow:0 1px 2px white,1px 0 white,-1px 0 white,0 -1px white}
 .street{text-align:center;color:#718480;font-size:11px;line-height:18px;text-shadow:0 1px 2px white,1px 0 white;-webkit-text-stroke:.1px;pointer-events:none}
+
+#layers{width:min(260px,calc(100% - 36px));padding:13px 16px;max-height:calc(100% - 92px);overflow:auto;scrollbar-width:thin;z-index:650;border-radius:16px;box-shadow:0 12px 38px #16333435}
+#layers h2{font-size:16px}#layers h4{margin:10px 0 4px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;letter-spacing:1px;color:var(--sub)}
+#closeLayers{padding:0 7px;border:none;color:var(--sub);font-size:20px}
+#layers label,.keyExample{display:flex;align-items:center;gap:10px;min-height:32px;line-height:1.5;padding:4px 0}
+#layers label:hover{color:var(--green)}
+#layers input{appearance:none;width:31px;height:18px;background:#d7dfdf;position:relative;border:0;border-radius:12px;margin:0 0 0 auto;padding:0;flex:none}
+#layers input:before{content:"";position:absolute;top:3px;left:3px;width:12px;height:12px;background:white;box-shadow:0 1px 2px #0002;border-radius:50%;transition:.15s}
+#layers input:checked{background:#00866c}#layers input:checked:before{left:16px}
+.keyPic{width:25px;display:grid;place-items:center}.keyName small{display:block;font-size:11px}
+.patch{box-sizing:border-box;display:inline-block;width:22px;height:15px;border-radius:5px;border:1.5px solid var(--tint);background:color-mix(in srgb,var(--tint) 26%,white)}
+.workSign,.samplePin,.metroSign,.shopSign,.signalSign,.poiIcon{display:grid;place-items:center}
+.workSign,.samplePin,.metroSign,.shopSign,.signalSign{color:white;border:1.5px solid white;box-shadow:0 1px 4px #16393940;background:#183744;border-radius:50%;width:22px;height:22px}
+.samplePin{background:var(--green);font:bold 12px system-ui}
+.metroSign{background:#4750bb;font:bold 11px/1 system-ui;border-radius:6px;width:19px;height:19px}
+.shopSign{width:12px;height:12px;transform:rotate(45deg);background:#ac4686;border-radius:3px}
+.signalSign{width:12px;height:12px;background:white;border:3px solid #ce4854}
+.lineSign,.roadSign{width:24px;border-top:4px solid #274d99;border-radius:3px}
+.dashed{height:3px;border:none;background:repeating-linear-gradient(90deg,#274d99 0 5px,transparent 5px 9px)}.roadSign{border-top:2px solid #577585;transform:rotate(-17deg)}
+#legend{padding:7px 10px;gap:10px}#bands{gap:3px}#bands button{border:none;font-weight:500;display:flex;align-items:center;gap:5px;padding:6px}
+#bands button[aria-pressed=false]{opacity:.52;text-decoration:line-through}#bands button[aria-pressed=false] .patch{background:white}
+#compare{font-size:12px;padding:5px 8px;background:#edf6f2;color:var(--green);border-color:#d3ebe3}
+#routeInfo{position:absolute;z-index:510;bottom:88px;left:50%;transform:translateX(-50%);min-width:min(280px,90%);width:max-content;max-width:95%;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:17px;border-radius:13px;background:#163c3a;color:white;box-shadow:0 5px 24px #142a2a36;font-size:13px}
+#routeInfo>div div{color:#bcdfd8;font-size:12px}#routeInfo button{background:#ffffff12;border-color:#ffffff48;color:white;padding:5px 9px}
+dialog.wide{width:fit-content;min-width:min(420px,94vw);max-width:94vw}
+.scrollTable{overflow:auto;max-width:86vw;margin:14px 0}
+table{border-spacing:0;font-size:13px;white-space:nowrap;text-align:left}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line)}
+th{position:sticky;left:0;color:#57676a;background:#f7f9f8;font-weight:500}
+td button{color:var(--green);font-weight:bold;border:0;padding:4px 0}
+td.best{color:var(--green);background:#eaf7f1;font-weight:bold}
+@media(max-width:1160px){#legend b{display:none}}
+@media(max-width:640px){#layers{width:calc(100% - 36px);max-height:calc(100% - 78px);top:62px}#legend{padding:5px 6px}#bands button{padding:5px 4px}#bands .patch{width:17px;height:14px}#routeInfo{bottom:66px}.scrollTable{max-width:78vw}.filters h1{font-size:19px}#fav{font-size:12px;gap:3px}}
