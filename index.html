@@ -1,38 +1,49 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>住哪里 · 杭州骑行选房</title>
-<link rel="stylesheet" href="leaflet.css">
-<style>
-*{box-sizing:border-box}body{margin:0;font:14px/1.6 system-ui;color:#18363b;background:#f5f7f7}
-header,section,.row{display:flex;align-items:center;gap:10px}header{background:#12383d;color:white;height:66px;padding:0 22px}header b{font-size:21px;letter-spacing:2px}header span{color:#ace1d5}
-main{display:grid;grid-template-columns:300px 1fr 330px;height:calc(100dvh - 66px)}aside{overflow:auto;background:white;padding:18px}
-section{justify-content:space-between;margin:6px 0}h3{font-size:16px;margin:0}small,p{color:#607579;font-size:12px}hr{border:none;border-top:1px solid #e3eceb;margin:17px 0}
-button,select,input{font:inherit;color:inherit;min-width:0;border:1px solid #d7e4e2;border-radius:7px;background:white;padding:5px 8px;accent-color:#008679}
-button{cursor:pointer}button:hover,.chosen{background:#e5f6ef;border-color:#008679}button.primary{background:#007c70;color:white}input[type=range]{width:100%;margin:0;padding:0}input[type=number]{width:62px}
-#map{height:100%;background:#e6eeed}article{position:relative;min-width:0}#hint{position:absolute;bottom:28px;left:5%;max-width:90%;z-index:500;background:#12383d;color:white;padding:8px 13px;border-radius:9px;pointer-events:none}
-#layers{display:grid;grid-template-columns:1fr 1fr;gap:9px}i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
-.card{text-align:left;width:100%;margin:5px 0;padding:10px}.card strong{color:#00796e;font-size:19px}.card b{overflow-wrap:anywhere}.num{color:#829698}
-.pin{border-radius:50%;border:2px solid white;box-shadow:0 2px 6px #12383d66;text-align:center;background:#007c70;color:white;font:bold 13px/24px system-ui}
-dialog{border:0;border-radius:14px;width:min(420px,95vw);color:inherit;padding:22px}dialog::backdrop{background:#12383d66}
-@media(max-width:980px){main{grid-template-columns:260px 1fr}aside:last-child{grid-column:1/-1;overflow:visible}main{grid-template-rows:70vh auto}}
-@media(max-width:650px){main{display:flex;flex-direction:column;height:auto}article{height:55dvh;order:-1}header{padding:0 12px;font-size:12px}header b{font-size:17px}aside{overflow:visible}}
-</style>
-<header><b>住哪里</b><span>杭州 / 萧山</span><div style="flex:1"></div>电瓶车通勤 · 先临三维 D 座</header>
-<main><aside>
-<section><h3>通勤终点</h3><button id="move">地图校准</button></section>
-<p id="locationText">正在读取路网…</p>
-<section>骑行均速 <select id="speed"><option>15</option><option selected>18</option><option>20</option><option>22</option></select> km/h</section>
-<hr><section><h3>地图图层</h3><button id="home">回到终点</button></section><div id="layers"></div>
-<hr><section><h3>评分权重</h3><button id="reset">恢复默认</button></section>
-<div id="weights"></div>
-<section><select id="kind"></select><button id="add" class="primary">＋ 添加指标</button></section>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>住哪里 · 杭州通勤选房</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23007564'/%3E%3Cpath d='M6 17L16 7L26 17V25H6Z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="ui.css?v=22"></head>
+<body>
+<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#066855"/><path d="M8 23V15L18 7L28 15V23L18 29Z" fill="none" stroke="white" stroke-width="2.3"/><circle cx="18" cy="18" r="4" fill="#a8f0bc"/></svg>住哪里</div>
+<span class="city">杭州 <em>/</em> 萧山</span><span class="space"></span><button id="newPlace" data-icon="add">添加小区</button><button id="help" data-icon="info">数据说明</button></header>
+<main><aside id="results">
+<div class="filters">
+<section><h1>选房排行 <small id="count"></small></h1><button id="fav" data-icon="star">收藏</button></section>
+<div class="search" data-icon="search"><input id="search" type="search" placeholder="搜索小区或公寓" aria-label="搜索"></div>
+<div class="line"><select id="type" aria-label="住宅类型"><option value="">全部类型</option><option>住宅</option><option>公寓</option></select>
+<select id="limit" aria-label="通勤上限"><option value="10">10 分钟内</option><option value="15">15 分钟内</option><option selected value="20">20 分钟内</option></select>
+<select id="budget" aria-label="月租上限"><option value="">不限租金</option><option value="999999">仅有报价</option><option value="2000">≤ 2000 元</option><option value="2500">≤ 2500 元</option><option value="3000">≤ 3000 元</option><option value="3500">≤ 3500 元</option><option value="4000">≤ 4000 元</option></select></div>
+<div class="scope"><span>1–2 人整租</span>
+<select id="rooms" aria-label="户型"><option value="">1–2 室</option><option value="1">1 室</option><option value="2">2 室</option></select>
+<select id="size" aria-label="最大面积"><option value="40">≤ 40㎡</option><option value="50">≤ 50㎡</option><option value="60">≤ 60㎡</option><option selected value="70">≤ 70㎡</option></select></div>
+<section class="sort"><select id="sort" aria-label="排序"><option>综合评分</option><option>骑行最短</option><option>租金最低</option><option>房龄最短</option><option>地铁最近</option></select><small id="coverage"></small></section></div>
+<div id="list"></div></aside>
+<article><div id="map"></div>
+<div class="tools"><button id="layerBtn" data-icon="layers">图层</button><button id="home" data-icon="target" aria-label="回到终点"></button></div>
+<div id="layers" hidden></div>
+<div id="hint">正在计算路网…</div>
+<div id="legend"><b>骑行等时圈</b><div id="bands"></div></div>
+</article>
+<aside id="settings">
+<div class="destination"><small>通勤终点</small><section><h2 id="destination">先临三维 D 座</h2><button id="move" data-icon="target">校准</button></section><div id="locationText"></div><button id="restore" hidden>恢复默认终点</button>
+<section class="speed"><span data-icon="bike">电瓶车均速</span><select id="speed" aria-label="骑行速度"><option value="15">15 km/h</option><option value="18" selected>18 km/h</option><option value="20">20 km/h</option><option value="22">22 km/h</option></select></section></div>
+<div class="model">
+<section><h2>评分权重</h2><button id="reset" data-icon="reset">重置</button></section>
+<div id="stripe"></div><div id="weights"></div>
+<div class="line"><select id="kind" aria-label="可添加指标"></select><button id="add" class="primary" data-icon="add">添加</button></div>
 <p id="note"></p>
-<details><summary>计算方法与数据局限</summary><p>基于 OpenStreetMap 道路反向计算最短时间，含起终点直线接驳，每个已标注信号灯加 15 秒。等时圈按 20 米网格从路网节点向外估算，最多延伸 300 米，可能跨越水域或围墙，颜色叠加表示累计范围，边界以小区时间为准。道路方向、限行和入口可能缺失，不能作为导航。</p>
-<p>小区为有名称的住宅区域等候选点，可能含村庄或重复区域。地铁、商店按最近已收录站点或门店的直线距离计算，地铁每 1.25 公里得分减半，商店每 15 米减 1 分。骑行 5 分钟内满分，之后每分钟减 3 分。其余指标手填 0–100 分，越高越好。数据仅存当前浏览器。</p></details>
-</aside><article><div id="map"></div><div id="hint">正在加载杭州路网…</div></article>
-<aside><section><h3>小区排行 <small id="count"></small></h3><select id="limit"><option>10</option><option>15</option><option selected>20</option></select>分钟内</section>
-<section><input style="width:100%" id="search" placeholder="搜索候选小区"><button style="white-space:nowrap" id="newPlace">地图加点</button></section>
-<p>点击小区查看路线、填写评分。虚线为估算接驳。</p><div id="list"></div></aside></main>
+<label class="check"><input id="complete" type="checkbox"> 仅看评分资料齐全的小区</label>
+<button id="pending">补录小户型</button><br><button id="audit">查看筛除记录</button>
+</div></aside></main>
 <dialog id="edit"></dialog>
-<script src="leaflet.js"></script><script src="app.js"></script></html>
-
-
+<dialog id="about"><section><h2>数据与评分说明</h2><button onclick="this.closest('dialog').close()">关闭</button></section>
+<h3>通勤终点</h3>
+<p><a target="_blank" rel="noopener" href="https://www.bse.cn/uploads/6/file/public/202611/20261123175239_91k822rawo.pdf#page=185">先临三维公司披露文件</a>确认 D 座位于萧山区沿山孔路 111 号。默认选取沿山孔路与园区通道交点（WGS84 120.182624, 30.142389）近似门口，未实测。校准后仅保存在当前浏览器。</p>
+<p>使用 OpenStreetMap 2026-12-18 提取数据，按道路方向反向计算，已收录信号灯每处加 15 秒。住宅中心到最近路网节点按直线接驳，超过 800 m 不入榜。等时面用 20 m 网格插值，延伸上限 300 m，可能跨越水域或围墙。实际电瓶车通行、地铁运营及出入口需另行确认。</p>
+<h3>房源与配套</h3>
+<p>仅统计 1–2 室、面积不超过 70㎡ 的整租样本。未知户型或面积可在“补录小户型”中维护，不进入榜单。报价为 2026-12-18 查阅的单套整租挂牌样本，面积和户型不同，不代表当前可租或小区均价。建成年份来自公开楼盘或房源，可能因楼栋、分期不同。点击小区查来源或用实地信息覆盖。公寓按名称或房源描述归类，未核验产权。限定租金会排除无报价的候选。</p>
+<h3>各项按 100 分计算</h3>
+<p>骑行 5 分钟内满分，此后每分钟减 3 分。地铁直线距离每约 1.25 km 得分减半。月租 1500 元及以下满分，此后每 40 元减 1 分；房龄每年减 3 分。最低均为零。</p>
+<p>生活配套取购物、餐饮、医疗和休闲最近点的平均得分，各类按直线距离每 1 km 减半。OSM 收录较少，最近点可能偏远，可在详情中手填配套分。旧版购物便利每 15 m 减 1 分。</p>
+<p>各项权重自动归一。缺失数据不参与加权，暂估分按已知权重重新折算。需要严格对比时勾选资料齐全。筛除规则和明细可在“查看筛除记录”中检查。收藏、自定义点及录入数据仅保存在本浏览器。</p></dialog>
+<script src="leaflet.js"></script><script src="facts.js?v=22"></script><script src="app.js?v=22"></script></body></html>
