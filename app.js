@@ -1,12 +1,19 @@
 'use strict'
 const $=id=>document.getElementById(id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const defaults=()=>[['骑行时间',35],['月支出',25],['靠近地铁',15],['生活配套',15],['房龄',10]]
+const defaults=()=>[['骑行时间',45],['靠近地铁',15],['生活配套',20],['房龄',15],['菜市场',5],['月支出',0]]
 const s=JSON.parse(localStorage.rentGIS||'null')||{weights:defaults(),places:[],scores:{},layers:{}}
 s.saved??=[]
 s.details??={}
-if(JSON.stringify(s.weights)==='[["骑行时间",85],["靠近地铁",15]]'&&!s.version)s.weights=defaults()
-for(const row of s.weights)if(row[0]==='月租'&&!s.weights.some(w=>w[0]==='月支出'))row[0]='月支出'
-s.version=3
+if(s.version!==4){
+ if(localStorage.rentGIS)s.beforeMarket=s.weights
+ s.weights=defaults()
+ s.version=4
+}
+$('prior').hidden=!s.beforeMarket
+$('prior').onclick=()=>{
+ s.weights=s.beforeMarket.map(([n,w])=>[n==='月租'?'月支出':n,w])
+ weights()
+}
 const paths={
  add:'M12 5v14M5 12h14',info:'M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0M12 11v6m0-10v.2',
  search:'M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0M15 15l6 6',
@@ -23,7 +30,7 @@ const save=()=>localStorage.rentGIS=JSON.stringify(s)
 const ll=([x,y])=>[y,x],dist=(a,b)=>Math.hypot((a[0]-b[0])*96300,(a[1]-b[1])*111000)
 const map=L.map('map',{preferCanvas:true}),groups={},nodes=new Map()
 const colors=['#009a77','#da9d28','#d9694c','#007c70','#4750bb','#ac4686','#577585','#ce4854']
-const auto=['骑行时间','靠近地铁','购物便利','月支出','房龄','生活配套','充电便利'],preset=[...auto,'租金满意度','居住品质','停车充电','环境舒适度']
+const auto=['骑行时间','靠近地铁','购物便利','月支出','房龄','生活配套','充电便利','菜市场'],preset=[...auto,'租金满意度','居住品质','停车充电','环境舒适度']
 let data,candidates,origin,mode,selected,ranking=[],route=L.layerGroup().addTo(map),marker
 let removed=[],onlyFav=false
 const startPoint=[120.182624,30.142389]
@@ -43,24 +50,26 @@ function panel(open){
  $('layerBtn').classList.toggle('active',open)
 }
 const swatch=i=>'<span class="patch" style="--tint:'+colors[i]+'"></span>'
-const shapes=['','','','<span class="samplePin">1</span>','<span class="metroSign">M</span>','<span class="shopSign"></span>','<span class="roadSign"></span>','<span class="signalSign"></span>']
-const layerNames=['10 分钟内','15 分钟内','20 分钟内','小区排名','运营地铁站','生活配套','可骑行路网','红绿灯']
+const basket='<span class="basket"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h20M4 9l2 11h12l2-11M7 9l4-6m6 6-4-6M10 13v3m4-3v3"/></svg></span>'
+const shapes=['','','','<span class="samplePin">1</span>','<span class="metroSign">M</span>','<span class="shopSign"></span>','<span class="roadSign"></span>','<span class="signalSign"></span>',basket]
+const layerNames=['10 分钟内','15 分钟内','20 分钟内','小区排名','运营地铁站','生活配套','可骑行路网','红绿灯','菜市场']
 function layerRow(pic,title,more=''){
  return '<span class="keyPic">'+pic+'</span><span class="keyName">'+title+(more?'<small>'+more+'</small>':'')+'</span>'
 }
 const baseLabel=document.createElement('label')
 baseLabel.innerHTML=layerRow(icon('layers'),'原始底图','可能含在建站文字')+'<input type="checkbox" role="switch">'
 baseLabel.lastChild.onchange=e=>{if(e.target.checked)tiles.addTo(map);else tiles.remove()}
-for(const i of [6,2,1,0,7,5,4,3]){
+for(const i of [6,2,1,0,7,5,4,3,8]){
  groups[i]=L.layerGroup()
- if(s.layers[i]??(i<5))groups[i].addTo(map)
+ if(s.layers[i]??(i<5||i===8))groups[i].addTo(map)
 }
 $('layers').innerHTML='<section><h2>地图图例</h2><button id="closeLayers" aria-label="关闭图例">×</button></section>'
 $('closeLayers').onclick=()=>panel(false)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')panel(false)})
 function heading(title){$('layers').insertAdjacentHTML('beforeend','<h4>'+title+'</h4>')}
 function example(pic,title){$('layers').insertAdjacentHTML('beforeend','<div class="keyExample">'+layerRow(pic,title)+'</div>')}
-layerNames.forEach((name,i)=>{
+;[0,1,2,3,4,8,5,6,7].forEach(i=>{
+ const name=layerNames[i]
  if(i===0)heading('骑行可达范围 · 累计')
  if(i===3){
   heading('地点')
@@ -86,7 +95,9 @@ layerNames.forEach((name,i)=>{
  }
  toggle.onchange=()=>{
   s.layers[i]=toggle.checked
+  if(i===3)$('scale').hidden=!toggle.checked
   if(toggle.checked)groups[i].addTo(map);else groups[i].remove()
+  positionMarkets()
   btn?.setAttribute('aria-pressed',toggle.checked)
   save()
  }
@@ -149,13 +160,14 @@ function build(){
  }
  map.on('zoomend',labelMetro)
  groups[4].on('add remove',labelMetro)
- for(const [i,items] of [[4,data.metro],[5,data.poi],[7,data.lights]]){
+ data.markets=data.poi.filter(r=>r[3]==='菜市场')
+ for(const [i,items] of [[4,data.metro],[5,data.poi.filter(r=>r[3]!=='菜市场')],[7,data.lights],[8,data.markets]]){
   const populate=()=>{
    for(const p of items){
-   const size=i===4?19:i===5?14:12
+   const size=i===8?25:i===4?19:i===5?14:12
    const html=i===4?'<span class="metroSign">M</span>':shapes[i]
    L.marker(ll(p),{icon:L.divIcon({className:'poiIcon',html,iconSize:[size,size]}),zIndexOffset:-700})
-    .bindTooltip(esc(i===4?p[2]+'站':i===5?p[3]+' · '+p[2]:'红绿灯')).addTo(groups[i])
+    .bindTooltip(esc(i===4?p[2]+'站':i===8?p[2]:i===5?p[3]+' · '+p[2]:'红绿灯')).addTo(groups[i])
    }
   }
   if(map.hasLayer(groups[i]))populate()
@@ -214,7 +226,8 @@ function compute(){
   if(!['住宅','公寓'].includes(kind)){removed.push([p[2],kind]);continue}
   const nearby=['购物','餐饮','医疗','休闲'].map(k=>[k,...closest(p,data.poi.filter(a=>a[3]===k))])
   const amenity=nearby.reduce((sum,[,,meters])=>sum+25*Math.pow(.5,meters/1000),0)
-  candidates.push({p,v,t,d,station,m,id:p.join('|'),kind,nearby,amenity,custom,source:custom?[]:samples[p[2]]??[],values:[Math.min(100,115-t*3),100*Math.exp(-m/1800),Math.max(0,100-shop/15)]})
+  const [veg,vegDist]=closest(p,data.markets)
+  candidates.push({p,v,t,d,station,m,veg,vegDist,id:p.join('|'),kind,nearby,amenity,custom,source:custom?[]:samples[p[2]]??[],values:[Math.min(100,115-t*3),100*Math.exp(-m/1800),Math.max(0,100-shop/15)]})
  }
  clearRoute()
  $('hint').textContent=reachable.length?'':'附近路网不可达，请重新校准'
@@ -283,6 +296,8 @@ $('compare').onclick=()=>{
    ['户型',c=>c.roomLabel],
    ['骑行时间',c=>c.t.toFixed(1)+' 分钟',c=>c.t,1],
    ['运营站点',c=>c.station[2]+'站'],
+   ['最近菜市场',c=>c.veg?.[2]||'待核实'],
+   ['菜市场直线距离',c=>meters(c.vegDist),c=>c.vegDist,1],
    ['地铁直线距离',c=>meters(c.m),c=>c.m,1],
    ['参考房龄',c=>c.year?c.age+' 年':'待核',c=>c.age,1],
    ['配套分',c=>c.values[5].toFixed(1),c=>c.values[5],-1],
@@ -331,6 +346,7 @@ function score(c){
  c.values[4]=c.year?Math.max(0,100-3*c.age):null
  c.values[5]=extra.amenity??c.amenity
  c.values[6]=({'可停可充':100,'只能停车':40,'无法停车':0})[c.parking]??null
+ c.values[7]=c.veg?100*Math.pow(.5,c.vegDist/1000):null
  c.sampleSort=-c.rows.length
  c.expenseSort=c.costReady?c.cost:Infinity
  let sum=0,total=0
@@ -343,6 +359,40 @@ function score(c){
  }
  c.score=total&&c.eligible?sum/total:null
 }
+// Keep a leader line back to the market when a ranking badge overlaps it.
+function positionMarkets(){
+ if(!map.hasLayer(groups[8]))return
+ const occupied=map.hasLayer(groups[3])?ranking.map(c=>map.latLngToContainerPoint(ll(c.p))):[]
+ groups[8].eachLayer(mark=>{
+  const el=mark.getElement()
+  if(!el)return
+  const pt=map.latLngToContainerPoint(mark.getLatLng())
+  const [dx,dy]=[[0,0],[-36,0],[36,0],[0,-36],[0,36],[-30,-30],[30,-30]].find(([x,y])=>occupied.every(q=>Math.hypot(q.x-pt.x-x,q.y-pt.y-y)>28))||[0,0]
+  el.querySelector('.basket').style.transform='translate('+dx+'px,'+dy+'px)'
+  el.querySelector('.leader')?.remove()
+  if(dx||dy){
+   const line=document.createElement('span')
+   line.className='leader'
+   line.style.cssText='width:'+Math.hypot(dx,dy)+'px;transform:rotate('+Math.atan2(dy,dx)+'rad)'
+   el.prepend(line)
+  }
+ })
+}
+map.on('zoomend',positionMarkets)
+function colorScale(){
+ const scores=ranking.map(c=>c.score).filter(Number.isFinite)
+ const lo=Math.min(...scores),hi=Math.max(...scores)
+ const legend=$('scale')
+ legend.hidden=!map.hasLayer(groups[3])||!scores.length
+ legend.innerHTML=hi>lo?'<b>推荐度</b><span>较低 '+lo.toFixed(1)+'</span><i></i><span>'+hi.toFixed(1)+' 较高</span>':'综合分 '+(scores.length?hi.toFixed(1):'待补')
+ for(const c of ranking){
+  if(c.score===null){c.tint='#64748b';continue}
+  const t=hi===lo?1:(c.score-lo)/(hi-lo)
+  const shades=[[163,69,38],[128,103,42],[0,91,87]]
+  const idx=t<.5?0:1
+  c.tint='rgb('+shades[idx].map((v,j)=>Math.round(v+(shades[idx+1][j]-v)*(2*t-idx))).join(',')+')'
+ }
+}
 function render(){
  groups[3].clearLayers()
  $('list').replaceChildren()
@@ -353,8 +403,9 @@ function render(){
   &&(!$('chargeOnly').checked||c.parking==='可停可充')&&(!$('fullCost').checked||c.costReady)&&c.t<=+$('limit').value&&c.p[2].includes($('search').value.trim())
   &&(!kind||c.kind===kind)&&(!max||c.rent&&c.rent<=max)&&(!onlyFav||s.saved.includes(c.id))
   &&(!$('complete').checked||c.score!==null&&!c.missing.length))
- const key=['score','t','rent','age','m','sampleSort','expenseSort'][$('sort').selectedIndex]
+ const key=['score','t','rent','age','m','sampleSort','expenseSort','vegDist'][$('sort').selectedIndex]
  ranking.sort((a,b)=>(key==='score'?(b.score??-1)-(a.score??-1):(a[key]??Infinity)-(b[key]??Infinity))||a.t-b.t)
+ colorScale()
  $('count').textContent=ranking.length+' 处'
  $('coverage').textContent=ranking.reduce((n,c)=>n+c.rows.length,0)+' 条样本 · '+ranking.filter(c=>c.rows.length>=3).length+' 处≥3条'
  $('pending').textContent='补录小户型资料（'+candidates.filter(c=>!c.all.length).length+'）'
@@ -365,13 +416,14 @@ function render(){
   const label=c.score===null?'待补':c.score.toFixed(1),rank=i+1
   const item=document.createElement('div'),card=document.createElement('button'),star=document.createElement('button')
   item.className='item'
+  card.style.setProperty('--tint',c.tint)
   card.className='card'+(selected===c?' chosen':'')
   const price='<span class="price">'+money(c.rent)+' <small>中位/月 · '+c.rows.length+' 条</small></span>'
   const range='<div class="marketLine"><small>'+(c.rows.length===1?'单条参考':c.range)+' · '+c.roomLabel+'</small><small>'+(c.civil?'民水民电 '+c.civil+' 条':'水电待核')+'</small></div>'
   const expense='<small class="expense">'+(c.hasFees?'月支出 '+money(c.cost)+' · ':'')+(c.costReady?'费用已齐':'费用未齐')+' · '+(c.parking==='待核实'?'停车充电待核':c.parking)+'</small>'
   card.innerHTML='<b class="title"><span class="num">'+rank+'</span>'+esc(c.p[2])+(c.kind==='公寓'?'<span class="tag">公寓</span>':'')+'</b>'+
    '<div class="meta"><span>'+icon('bike')+c.t.toFixed(1)+' 分钟</span><span>'+icon('station')+esc(c.station[2])+' '+meters(c.m)+'</span><span>'+(c.year?'约 '+c.age+' 年':'房龄未知')+'</span></div>'+
-   '<section><div>'+price+'</div>'+'<strong>'+(c.score!==null&&c.missing.length?'<span class="estimate">暂估</span>':'')+label+'</strong></section>'+range+expense
+   '<section><div>'+price+'</div>'+'<strong>'+(c.score!==null&&c.missing.length?'<span class="estimate">暂估</span>':'')+label+'</strong></section>'+range+'<div class="vegLine">'+basket+esc(c.veg?.[2]||'菜市场待核')+' · '+meters(c.vegDist)+'</div>'+expense
   card.onclick=()=>show(c)
   star.className='save'+(s.saved.includes(c.id)?' active':'')
   star.innerHTML=icon('star')
@@ -379,9 +431,10 @@ function render(){
   star.setAttribute('aria-pressed',s.saved.includes(c.id))
   star.onclick=()=>{s.saved=s.saved.includes(c.id)?s.saved.filter(id=>id!==c.id):[...s.saved,c.id];save();render()}
   item.append(card,star);$('list').append(item)
-  const mark=i<99?L.marker(ll(c.p),{icon:L.divIcon({className:'pin',html:String(rank),iconSize:[28,28]})}):L.circleMarker(ll(c.p),{radius:6,weight:2,color:'white',fillColor:c.kind==='公寓'?'#5279bd':colors[3],fillOpacity:1})
+  const mark=i<99?L.marker(ll(c.p),{icon:L.divIcon({className:'rankPin',html:'<span style="background:'+c.tint+'">'+rank+'</span>',iconSize:[28,28]})}):L.circleMarker(ll(c.p),{radius:6,weight:2,color:'white',fillColor:c.kind==='公寓'?'#5279bd':colors[3],fillOpacity:1})
   mark.bindTooltip(esc(c.p[2])+' · '+label+(c.missing.length?' 暂估':'')).on('click',()=>{if(!mode)show(c)}).addTo(groups[3])
  })
+ positionMarkets()
 }
 function dialog(title){
  const e=$('edit')
@@ -417,7 +470,7 @@ function show(c){
  const e=dialog(c.p[2]),year=c.source[3]??c.fee?.[2],yearLink=c.source[4]??c.fee?.[1]
  const row=(a,b)=>'<section><small>'+esc(a)+'</small><b>'+esc(b)+'</b></section>'
  const ref=(url,title)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+esc(title)+' ↗</a>'
- e.insertAdjacentHTML('beforeend','<p>'+c.kind+' · 骑行 '+c.t.toFixed(1)+' 分钟 · 估算接驳 '+Math.round(c.d)+' m<br>最近运营站 '+esc(c.station[2])+'站 · 直线 '+Math.round(c.m)+' m</p>'+
+ e.insertAdjacentHTML('beforeend','<p>'+c.kind+' · 骑行 '+c.t.toFixed(1)+' 分钟 · 估算接驳 '+Math.round(c.d)+' m<br>最近运营站 '+esc(c.station[2])+'站 · 直线 '+Math.round(c.m)+' m<br>最近收录菜市场 · '+esc(c.veg?.[2]||'待核实')+' · 直线 '+meters(c.vegDist)+'</p>'+
  '<div class="metrics">'+s.weights.map(([n,w])=>row(n,!w?'不计分':Number.isFinite(value(c,n))?value(c,n).toFixed(1)+' 分':'缺失')).join('')+'</div>'+
  sourcePanel(c)+'<p>'+(year?ref(yearLink,'参考建成年份 '+year):'建成年份待核')+' · 查阅于 2026-12-18</p><h3>个人房源</h3><p>可添加一条小户型报价。仅修改部分字段时，其余项沿用输入框内的参考值。清空个人报价、卧室数和面积即可撤回。</p>')
  const fields=[]
@@ -491,7 +544,7 @@ $('speed').value=s.speed||18
 $('home').onclick=()=>{clearRoute();panel(false);if(candidates)render();map.setView(ll(s.point||startPoint),13)}
 $('chargeOnly').onchange=$('fullCost').onchange=$('stable').onchange=$('recent').onchange=$('civil').onchange=$('rooms').onchange=$('size').onchange=$('budget').onchange=$('type').onchange=$('complete').onchange=$('sort').onchange=$('limit').onchange=$('search').oninput=()=>{if(candidates)render()}
 weights()
-fetch('data.json?v=31').then(r=>r.json()).then(d=>{data=d;build()}).catch(err=>{$('hint').textContent='路网加载失败，请刷新重试';console.error(err)})
+fetch('data.json?v=32').then(r=>r.json()).then(d=>{data=d;build()}).catch(err=>{$('hint').textContent='路网加载失败，请刷新重试';console.error(err)})
 function drawAreas(reachable,speed){
  // 20 m raster, up to 300 m of off-network interpolation.
  const size=800,step=20,half=size/2

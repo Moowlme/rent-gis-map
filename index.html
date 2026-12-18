@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>住哪里 · 杭州通勤选房</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23007564'/%3E%3Cpath d='M6 17L16 7L26 17V25H6Z' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="ui.css?v=31"></head>
+<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="ui.css?v=32"></head>
 <body>
 <header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#066855"/><path d="M8 23V15L18 7L28 15V23L18 29Z" fill="none" stroke="white" stroke-width="2.3"/><circle cx="18" cy="18" r="4" fill="#a8f0bc"/></svg>住哪里</div>
 <span class="city">杭州 <em>/</em> 萧山</span><span class="space"></span><button id="newPlace" data-icon="add">添加小区</button><button id="help" data-icon="info">数据说明</button></header>
@@ -17,13 +17,13 @@
 <select id="rooms" aria-label="户型"><option value="">1–2 室</option><option value="1">1 室</option><option value="2">2 室</option></select>
 <select id="size" aria-label="最大面积"><option value="40">≤ 40㎡</option><option value="50">≤ 50㎡</option><option value="60">≤ 60㎡</option><option selected value="70">≤ 70㎡</option></select></div>
 <div class="toggles"><label><input type="checkbox" id="civil">民水民电</label><label><input id="recent" type="checkbox">近30天</label><label><input id="stable" type="checkbox">≥3条</label></div>
-<section class="sort"><select id="sort" aria-label="排序"><option>综合评分</option><option>骑行最短</option><option>租金最低</option><option>房龄最短</option><option>地铁最近</option><option>样本最多</option><option>月支出最低</option></select><small id="coverage"></small></section></div>
+<section class="sort"><select id="sort" aria-label="排序"><option>综合评分</option><option>骑行最短</option><option>租金最低</option><option>房龄最短</option><option>地铁最近</option><option>样本最多</option><option>月支出最低</option><option>菜市场最近</option></select><small id="coverage"></small></section></div>
 <div id="list"></div></aside>
 <article><div id="map"></div>
 <div class="tools"><button id="layerBtn" data-icon="layers" aria-controls="layers" aria-expanded="false">图例与图层</button><button id="home" data-icon="target" aria-label="回到终点"></button></div>
 <div id="layers" hidden></div>
 <div id="routeInfo" hidden></div><div id="hint">正在计算路网…</div>
-<div id="legend"><b>骑行等时圈</b><div id="bands"></div></div>
+<div id="scale" hidden></div><div id="legend"><b>骑行等时圈</b><div id="bands"></div></div>
 </article>
 <aside id="settings">
 <div class="destination"><small>通勤终点</small><section><h2 id="destination">先临三维 D 座</h2><button id="move" data-icon="target">校准</button></section><div id="locationText"></div><button id="restore" hidden>恢复默认终点</button>
@@ -32,11 +32,11 @@
 <section><h2>评分权重</h2><button id="reset" data-icon="reset">重置</button></section>
 <div id="stripe"></div><div id="weights"></div>
 <div class="line"><select id="kind" aria-label="可添加指标"></select><button id="add" class="primary" data-icon="add">添加</button></div>
-<p id="note"></p>
+<p id="note"></p><button id="prior" hidden>恢复升级前的权重</button>
 <label class="check"><input id="complete" type="checkbox"> 仅看评分资料齐全的小区</label>
 <label class="check"><input id="chargeOnly" type="checkbox"> 仅看已确认可停可充</label>
 <label class="check"><input id="fullCost" type="checkbox"> 仅看费用已填全的小区</label>
-<p>月支出包含已填水电、物业、停车和充电费。点击小区填写，未知项不计入。</p>
+<p>默认月支出权重为 0，仅供比较。包含已填水电、物业、停车和充电费。点击小区填写，未知项不计入。</p>
 <button id="pending">补录小户型</button><br><button id="audit">查看筛除记录</button>
 </div></aside></main>
 <dialog id="edit"></dialog>
@@ -49,8 +49,8 @@
 <h3>房源与配套</h3>
 <p>仅统计 1–2 室、面积不超过 70㎡ 的整租样本。未知户型或面积可在“补录小户型”中维护，不进入榜单。2026-12-18 查阅安居客公开挂牌，采用页面更新日期在 2026-09-19 至 12-18 的整租记录。按房源编号去重，再按小区、室数、面积与月租合并相同记录，保留较新一条。仍可能有一房多挂，也可能合并了相似房源。挂牌不代表成交或仍可租。近30天相对于采集日，包含 11 月 19 日及以后更新的数据。</p>
 <p>中位数按每个小区在户型、面积、水电及时间条件下的挂牌计算，偶数取中间两项平均。区间为最低至最高价。预算按小区租金中位数筛选，不截断高价样本。自填房源参与统计，同价、同面积和同户型时优先自填。小区分区不明时采用近似点，冠新佳苑按东西区中点估算；陈湘华庭沿用东区点位。建成年份来自公开楼盘或房源，可能因楼栋、分期不同。点击小区查来源或用实地信息覆盖。公寓按名称或房源描述归类，未核验产权。限定租金会排除无报价的候选。</p>
-<h3>各项按 100 分计算</h3>
+<h3>地图推荐度与菜市场</h3><p>数字对应当前列表顺序，颜色始终按当前结果中综合分的高低渐变。深青更高，暖棕较低，灰色为无分数。菜市场按最近收录的农贸市场、农副产品市场或菜市场直线距离计算，每 1 公里得分减半。已从普通购物配套中剔除。OSM 点位可能不全，未核实营业状态。默认租金和月支出不计分，仍可手动调权和筛选。</p><h3>各项按 100 分计算</h3>
 <p>骑行 5 分钟内满分，此后每分钟减 3 分。地铁直线距离每约 1.25 km 得分减半。月支出按每条租金加已填写的水费、电费、电瓶车停车费、充电费和物业单价乘以面积，再取中位数。未知费用不视为免费，标为未齐，只有明确填写的费用参与计算。物业参考价不自动计入。民水民电仅按挂牌描述或个人录入筛选，签约前请核实。可另加“充电便利”指标，可停可充 100 分、只能停车 40 分、无法停车 0 分，未核实则缺项。月支出 1500 元及以下满分，此后每 40 元减 1 分；房龄每年减 3 分。最低均为零。</p>
 <p>生活配套取购物、餐饮、医疗和休闲最近点的平均得分，各类按直线距离每 1 km 减半。OSM 收录较少，最近点可能偏远，可在详情中手填配套分。旧版购物便利每 15 m 减 1 分。</p>
 <p>各项权重自动归一。缺失数据不参与加权，暂估分按已知权重重新折算。需要严格对比时勾选资料齐全。筛除规则和明细可在“查看筛除记录”中检查。收藏、自定义点及录入数据仅保存在本浏览器。</p></dialog>
-<script src="leaflet.js"></script><script src="facts.js?v=31"></script><script src="offers.js?v=31"></script><script src="market.js?v=31"></script><script src="app.js?v=31"></script></body></html>
+<script src="leaflet.js"></script><script src="facts.js?v=32"></script><script src="offers.js?v=32"></script><script src="market.js?v=32"></script><script src="app.js?v=32"></script></body></html>

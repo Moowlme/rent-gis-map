@@ -101,3 +101,15 @@ td.best{color:var(--green);background:#eaf7f1;font-weight:bold}
 .costRow{margin:9px 0}.costRow select{font-size:13px}
 #edit .metrics{max-height:260px;overflow:auto}
 @media(max-width:640px){#results{max-height:90dvh;min-height:520px}.filters{padding-top:12px}.search{margin:9px 0}.rentStudy section{font-size:12px}}
+#scale{position:absolute;z-index:505;left:50%;transform:translateX(-50%);top:18px;box-shadow:0 3px 16px #17393918;background:white;border-radius:11px;padding:10px 13px;color:#405553;white-space:nowrap;font-size:12px}
+#scale i{width:82px;height:8px;background:linear-gradient(to right,#a34526,#80672a,#005b57);border-radius:5px;margin:0 8px;vertical-align:1px}
+#scale b{margin-right:10px}
+.rankPin span{display:block;text-align:center;border-radius:50%;border:2px solid white;color:white;font:bold 13px/24px system-ui;box-shadow:0 2px 7px #14282966}
+.item .card .num{background:var(--tint);color:white}.card strong{color:var(--tint)}
+.basket{display:inline-grid;place-items:center;background:#277935;color:white;border:2px solid white;border-radius:7px;width:25px;height:25px;box-shadow:0 1px 6px #15352655}
+.vegLine{display:flex;align-items:center;gap:5px;color:#386b46;font-size:12px;margin:5px 0}
+.vegLine .basket{background:none;border:none;color:#277935;box-shadow:none;width:17px;height:17px}
+#prior{margin-bottom:10px;font-size:12px}
+@media(max-width:1320px){#scale{top:76px;padding:7px 10px}}
+@media(max-width:650px){#scale{top:68px}#scale i{width:58px}}
+.leader{position:absolute;left:50%;top:50%;height:2px;background:#277935;transform-origin:left center;pointer-events:none}
