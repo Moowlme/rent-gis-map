@@ -32,7 +32,7 @@ const map=L.map('map',{preferCanvas:true}),groups={},nodes=new Map()
 const colors=['#009a77','#da9d28','#d9694c','#007c70','#4750bb','#ac4686','#577585','#ce4854',null,'#7964bd']
 const auto=['骑行时间','靠近地铁','购物便利','月支出','房龄','生活配套','充电便利','菜市场'],preset=[...auto,'租金满意度','居住品质','停车充电','环境舒适度']
 let data,candidates,origin,mode,selected,ranking=[],route=L.layerGroup().addTo(map),marker
-let removed=[],onlyFav=false
+let beyond=[],removed=[],onlyFav=false
 const startPoint=[120.182624,30.142389]
 const palette=['#0b8670','#5279bd','#db9d39','#8e73b5','#5e9faa','#d5745f']
 $('help').onclick=()=>$('about').showModal()
@@ -187,7 +187,7 @@ function compute(){
  $('restore').hidden=!s.point
  $('locationText').textContent=s.point?point.map(x=>x.toFixed(5)).join(', '):'沿山孔路 111 号 · 门口估算点'
  for(const v of nodes.values()){v.t=Infinity;v.next=null}
- const queue=Array.from({length:15001},()=>[])
+ const queue=Array.from({length:18001},()=>[])
  root.t=Math.round(offset/speed*10)
  queue[root.t]?.push(root)
  for(let t=0;t<queue.length;t++){
@@ -195,7 +195,7 @@ function compute(){
    if(t!==v.t)continue
    for(const [u,m] of v.edges){
     const cost=t+Math.max(1,Math.round((m/speed+v.delay)*10))
-    if(cost<u.t&&cost<=15000){u.t=cost;u.next=v;queue[cost].push(u)}
+    if(cost<u.t&&cost<queue.length){u.t=cost;u.next=v;queue[cost].push(u)}
    }
   }
  }
@@ -213,7 +213,7 @@ function compute(){
   for(const [weight,opacity] of [[1.5,.44]])L.polyline(lines[ix],{color:colors[i],weight,opacity,interactive:false}).addTo(groups[i])
  }
  drawAreas(reachable,speed)
- candidates=[];removed=[]
+ candidates=[];removed=[];beyond=[]
  const homes=data.homes.filter(p=>p[2]!=='环亚航'&&!placeInfo.has(p[2])&&!/^冠新佳苑[东西]区$/.test(p[2]))
  const split=data.homes.filter(p=>/^冠新佳苑[东西]区$/.test(p[2]))
  if(split.length===2)homes.push([(split[0][0]+split[1][0])/2,(split[0][1]+split[1][1])/2,'冠新佳苑'])
@@ -221,11 +221,15 @@ function compute(){
  for(const p of [...homes,...additions.map(r=>r.slice(0,3)),...s.places]){
   const [v,d]=snap(p)
   const t=(v.t/10+d/speed)/60
-  if(t>25||d>800)continue
+  if(t>30||d>800)continue
   const [station,m]=closest(p,data.metro),[,shop]=closest(p,data.shops)
   const custom=s.places.includes(p),info=custom?null:placeInfo.get(p[2])
   const raw=custom?'住宅':apartmentSources[p[2]]?'公寓':classify(p[2])
   const kind=info?info[3]==='住宅'?'住宅':'公寓':raw==='资格限制'?'资格房':raw
+  if(t>25){
+   if(!custom && ['住宅','公寓'].includes(kind))beyond.push({p,kind,t})
+   continue
+  }
   if(!['住宅','公寓','资格房'].includes(kind)){removed.push([p[2],kind]);continue}
   const nearby=['购物','餐饮','医疗','休闲'].map(k=>[k,...closest(p,data.poi.filter(a=>a[3]===k))])
   const amenity=nearby.reduce((sum,[,,meters])=>sum+25*Math.pow(.5,meters/1000),0)
@@ -617,6 +621,10 @@ $('survey').onclick=()=>{
   btn.onclick=()=>{e.close();show(c)}
   e.append(btn)
   e.insertAdjacentHTML('beforeend',infoLink(info))
+ }
+ if(beyond.length){
+  const rows=beyond.slice().sort((a,b)=>a.t-b.t).map(c=>'<li><span>'+esc(c.p[2])+' · '+c.kind+'</span><b>'+c.t.toFixed(1)+' 分</b></li>').join('')
+  e.insertAdjacentHTML('beforeend','<details class="overTime"><summary>超过 25 至 30 分钟 · '+beyond.length+' 处未入榜</summary><p>按当前终点与均速估算，仅供核查通勤边界。未确认在租。</p><ul>'+rows+'</ul></details>')
  }
  e.insertAdjacentHTML('beforeend','<h3>更新公寓分类</h3>'+Object.entries(apartmentSources).map(([name,url])=>infoLink([0,0,0,0,name,url])).join(''))
  e.insertAdjacentHTML('beforeend','<h3>待定位或疑似重复 · 未入榜</h3>'+leads.map(([n,desc,url])=>'<p><a href="'+url+'" target="_blank" rel="noopener noreferrer">'+n+' ↗</a><br>'+desc+'</p>').join(''))

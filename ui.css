@@ -119,3 +119,9 @@ td.best{color:var(--green);background:#eaf7f1;font-weight:bold}
 #legend{max-width:96%;width:max-content}
 @media(max-width:1350px){#legend b{display:none}}
 @media(max-width:520px){#bands button{font-size:11px;gap:3px;padding:4px 2px}#bands .patch{width:13px}}
+
+.overTime{margin:18px 0;background:#f2f6f6;padding:14px;border-radius:12px}
+.overTime summary{cursor:pointer;font-weight:650;color:#175750}
+.overTime ul{margin:0;padding:0;max-height:42vh;overflow:auto}
+.overTime li{display:flex;gap:8px;justify-content:space-between;padding:9px 0;border-top:1px solid #dfe8e7;font-size:13px}
+.overTime li b{white-space:nowrap;font-variant-numeric:tabular-nums}

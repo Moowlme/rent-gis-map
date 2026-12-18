@@ -19,6 +19,7 @@ const samples={
  '叠潮雅庭':[null,null,null,2025,'https://hangzhou.anjuke.com/sale/xiaoshan-q-wenyan/y1/']
 }
 function classify(n){
+ if(/自行车租赁点|公交站|停车场|充电站|售楼处|物业服务中心/.test(n))return '非住宅设施'
  if(n==='长兴苑小区-南区')return '与主小区重叠'
  if(/过渡房|老年安置|敬老院|养老院|学生公寓|员工公寓|宿舍|学校|学院|[东西南北]门$/.test(n))return '专用住宅'
  if(/公租房|保障房|蓝领公寓|人才公寓|廉租房|保障性/.test(n))return '资格限制'
