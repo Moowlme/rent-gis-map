@@ -286,11 +286,11 @@ $('compare').onclick=()=>{
  }else{
   const rows=[
    ['综合分',c=>c.score===null?'待补':c.score.toFixed(1)+(c.missing.length?' 暂估':''),c=>c.score,-1],
-   ['租金中位',c=>money(c.rent),c=>c.rent,1],
+   ['租金中位',c=>c.rent==null?'待核实':money(c.rent),c=>c.rent,1],
    ['挂牌区间',c=>c.range],
    ['样本数',c=>c.rows.length+' 条'],
-   ['月支出中位',c=>money(c.cost)+(c.costReady?'':' · 费用未齐'),c=>c.costReady?c.cost:null,1],
-   ['民水民电标注',c=>c.civil+' 条'],
+   ['月支出中位',c=>c.cost==null?'待核实':money(c.cost)+(c.costReady?'':' · 费用未齐'),c=>c.costReady?c.cost:null,1],
+   ['民水民电标注',c=>c.rows.length?c.civil+' 条':'待核实'],
    ['停车充电',c=>c.parking],
    ['物业单价',c=>c.extra.property!=null?money(c.extra.property):c.fee?'参考 '+money(c.fee[0]):'待核实'],
    ['户型',c=>c.roomLabel],
@@ -301,7 +301,7 @@ $('compare').onclick=()=>{
    ['地铁直线距离',c=>meters(c.m),c=>c.m,1],
    ['参考房龄',c=>c.year?c.age+' 年':'待核',c=>c.age,1],
    ['配套分',c=>c.values[5].toFixed(1),c=>c.values[5],-1],
-   ['租金来源',c=>c.rows.some(r=>!r.id)?'含自填':'安居客']
+   ['租金来源',c=>!c.rows.length?'待核实':c.rows.some(r=>!r.id)?'含自填':'安居客']
   ]
   const wrap=document.createElement('div')
   wrap.className='scrollTable'
@@ -313,7 +313,7 @@ $('compare').onclick=()=>{
   e.append(wrap)
   wrap.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{e.close();show(set[i])})
   e.insertAdjacentHTML('beforeend','<p>显示终点 20 分钟内的匹配当前户型、面积、日期和水电条件的收藏。绿色标出每项已知最优值，点击名称查看来源及路线。</p>')
-  if(set.length===2){
+  if(set.length===2&&set.every(c=>c.rent!=null)){
    const [a,b]=set.slice().sort((a,b)=>a.rent-b.rent)
    const d=b.rent-a.rent,dt=a.t-b.t
    if(d>0&&dt>0.1)e.insertAdjacentHTML('beforeend','<div class="metrics">选择 '+esc(a.p[2])+'，月租中位数低 ¥'+d+'，单程多骑约 '+dt.toFixed(1)+' 分钟。</div>')
@@ -348,7 +348,7 @@ function score(c){
  c.values[6]=({'可停可充':100,'只能停车':40,'无法停车':0})[c.parking]??null
  c.values[7]=c.veg?100*Math.pow(.5,c.vegDist/1000):null
  c.sampleSort=-c.rows.length
- c.expenseSort=c.costReady?c.cost:Infinity
+ c.expenseSort=c.costReady&&c.cost!=null?c.cost:Infinity
  let sum=0,total=0
  c.missing=[]
  for(const [n,w] of s.weights){
@@ -357,7 +357,7 @@ function score(c){
   if(!Number.isFinite(v)){c.missing.push(n);continue}
   sum+=v*w;total+=w
  }
- c.score=total&&c.eligible?sum/total:null
+ c.score=total?sum/total:null
 }
 // Keep a leader line back to the market when a ranking badge overlaps it.
 function positionMarkets(){
@@ -398,16 +398,16 @@ function render(){
  $('list').replaceChildren()
  candidates.forEach(score)
  updateCompare()
- const max=+$('budget').value,kind=$('type').value
+ const budget=$('budget').value,kind=$('type').value
  ranking=candidates.filter(c=>c.eligible&&(!$('stable').checked||c.rows.length>=3)
-  &&(!$('chargeOnly').checked||c.parking==='可停可充')&&(!$('fullCost').checked||c.costReady)&&c.t<=+$('limit').value&&c.p[2].includes($('search').value.trim())
-  &&(!kind||c.kind===kind)&&(!max||c.rent&&c.rent<=max)&&(!onlyFav||s.saved.includes(c.id))
+  &&(!$('chargeOnly').checked||c.parking==='可停可充')&&(!$('fullCost').checked||c.costReady&&c.cost!=null)&&c.t<=+$('limit').value&&c.p[2].includes($('search').value.trim())
+  &&(!kind||c.kind===kind)&&(!budget||(budget==='pending'?c.rent==null:c.rent!=null&&(budget==='known'||c.rent<=+budget)))&&(!onlyFav||s.saved.includes(c.id))
   &&(!$('complete').checked||c.score!==null&&!c.missing.length))
  const key=['score','t','rent','age','m','sampleSort','expenseSort','vegDist'][$('sort').selectedIndex]
  ranking.sort((a,b)=>(key==='score'?(b.score??-1)-(a.score??-1):(a[key]??Infinity)-(b[key]??Infinity))||a.t-b.t)
  colorScale()
  $('count').textContent=ranking.length+' 处'
- $('coverage').textContent=ranking.reduce((n,c)=>n+c.rows.length,0)+' 条样本 · '+ranking.filter(c=>c.rows.length>=3).length+' 处≥3条'
+ $('coverage').textContent=ranking.reduce((n,c)=>n+c.rows.length,0)+' 条样本 · '+ranking.filter(c=>!c.rows.length).length+' 处待核实'
  $('pending').textContent='补录小户型资料（'+candidates.filter(c=>!c.all.length).length+'）'
  $('audit').textContent='查看筛除记录（'+removed.length+'）'
  if(!ranking.length)$('list').innerHTML='<div class="empty">暂无匹配结果。请检查收藏、报价、资料完整度或其他筛选条件。</div>'
@@ -418,9 +418,9 @@ function render(){
   item.className='item'
   card.style.setProperty('--tint',c.tint)
   card.className='card'+(selected===c?' chosen':'')
-  const price='<span class="price">'+money(c.rent)+' <small>中位/月 · '+c.rows.length+' 条</small></span>'
-  const range='<div class="marketLine"><small>'+(c.rows.length===1?'单条参考':c.range)+' · '+c.roomLabel+'</small><small>'+(c.civil?'民水民电 '+c.civil+' 条':'水电待核')+'</small></div>'
-  const expense='<small class="expense">'+(c.hasFees?'月支出 '+money(c.cost)+' · ':'')+(c.costReady?'费用已齐':'费用未齐')+' · '+(c.parking==='待核实'?'停车充电待核':c.parking)+'</small>'
+  const price=c.rent==null?'<span class="unverified">租金待核实</span>':'<span class="price">'+money(c.rent)+' <small>中位/月 · '+c.rows.length+' 条</small></span>'
+  const range=!c.rows.length?'<small>尚未收录小户型整租样本</small>':'<div class="marketLine"><small>'+(c.rows.length===1?'单条参考':c.range)+' · '+c.roomLabel+'</small><small>'+(c.civil?'民水民电 '+c.civil+' 条':'水电待核')+'</small></div>'
+  const expense='<small class="expense">'+(c.hasFees&&c.cost!=null?'月支出 '+money(c.cost)+' · ':'')+(c.costReady&&c.cost!=null?'费用已齐':'费用未齐')+' · '+(c.parking==='待核实'?'停车充电待核':c.parking)+'</small>'
   card.innerHTML='<b class="title"><span class="num">'+rank+'</span>'+esc(c.p[2])+(c.kind==='公寓'?'<span class="tag">公寓</span>':'')+'</b>'+
    '<div class="meta"><span>'+icon('bike')+c.t.toFixed(1)+' 分钟</span><span>'+icon('station')+esc(c.station[2])+' '+meters(c.m)+'</span><span>'+(c.year?'约 '+c.age+' 年':'房龄未知')+'</span></div>'+
    '<section><div>'+price+'</div>'+'<strong>'+(c.score!==null&&c.missing.length?'<span class="estimate">暂估</span>':'')+label+'</strong></section>'+range+'<div class="vegLine">'+basket+esc(c.veg?.[2]||'菜市场待核')+' · '+meters(c.vegDist)+'</div>'+expense
@@ -432,7 +432,7 @@ function render(){
   star.onclick=()=>{s.saved=s.saved.includes(c.id)?s.saved.filter(id=>id!==c.id):[...s.saved,c.id];save();render()}
   item.append(card,star);$('list').append(item)
   const mark=i<99?L.marker(ll(c.p),{icon:L.divIcon({className:'rankPin',html:'<span style="background:'+c.tint+'">'+rank+'</span>',iconSize:[28,28]})}):L.circleMarker(ll(c.p),{radius:6,weight:2,color:'white',fillColor:c.kind==='公寓'?'#5279bd':colors[3],fillOpacity:1})
-  mark.bindTooltip(esc(c.p[2])+' · '+label+(c.missing.length?' 暂估':'')).on('click',()=>{if(!mode)show(c)}).addTo(groups[3])
+  mark.bindTooltip(esc(c.p[2])+' · '+label+(c.missing.length?' 暂估':'')+(c.rent==null?' · 租金待核实':'')).on('click',()=>{if(!mode)show(c)}).addTo(groups[3])
  })
  positionMarkets()
 }
@@ -450,7 +450,7 @@ $('audit').onclick=()=>{
 $('pending').onclick=()=>{
  if(!candidates)return
  const e=dialog('补录小户型')
- e.insertAdjacentHTML('beforeend','<p>以下地点尚无符合条件的完整整租样本，不参加排名。点击补录 1–2 室、70㎡ 以内的实际房源。</p>')
+ e.insertAdjacentHTML('beforeend','<p>以下小区租金待核实，默认按其他已知指标参与排名。点击补录 1–2 室、70㎡ 以内的实际房源。</p>')
  for(const c of candidates.filter(c=>!c.all.length).sort((a,b)=>a.t-b.t)){
   const btn=document.createElement('button')
   btn.textContent=c.p[2]+' · '+c.t.toFixed(1)+' 分钟'
@@ -500,7 +500,7 @@ function show(c){
   commitCosts()
   for(const [n,f,obj] of fields)obj[n]=f.value===''?null:+f.value
   save();render();e.close()
-  if(!ranking.includes(c))$('hint').textContent=c.all.length?'已保存，不符合当前筛选条件':'已保存，补齐租金、户型和面积后入榜'
+  if(!ranking.includes(c))$('hint').textContent=c.all.length?'已保存，不符合当前筛选条件':'已保存，当前筛选条件需要完整的小户型报价'
   setTimeout(()=>{if(!mode&&$('hint').textContent.startsWith('已保存'))$('hint').textContent=''},4000)
   if(innerWidth<=940)$('map').scrollIntoView()
  }
@@ -544,7 +544,7 @@ $('speed').value=s.speed||18
 $('home').onclick=()=>{clearRoute();panel(false);if(candidates)render();map.setView(ll(s.point||startPoint),13)}
 $('chargeOnly').onchange=$('fullCost').onchange=$('stable').onchange=$('recent').onchange=$('civil').onchange=$('rooms').onchange=$('size').onchange=$('budget').onchange=$('type').onchange=$('complete').onchange=$('sort').onchange=$('limit').onchange=$('search').oninput=()=>{if(candidates)render()}
 weights()
-fetch('data.json?v=32').then(r=>r.json()).then(d=>{data=d;build()}).catch(err=>{$('hint').textContent='路网加载失败，请刷新重试';console.error(err)})
+fetch('data.json?v=33').then(r=>r.json()).then(d=>{data=d;build()}).catch(err=>{$('hint').textContent='路网加载失败，请刷新重试';console.error(err)})
 function drawAreas(reachable,speed){
  // 20 m raster, up to 300 m of off-network interpolation.
  const size=800,step=20,half=size/2

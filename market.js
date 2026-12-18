@@ -42,16 +42,18 @@ function getMarket(c,extra){
   &&(!$('civil').checked||r.utility==='民')&&(!$('recent').checked||!r.id||r.date>='2026-11-19'))
  c.rows.sort((a,b)=>a.rent-b.rent)
  c.ref=ref
- c.eligible=!!c.rows.length
+ // Absence of a listing is not evidence of an unsuitable community.
+ const needsListing=$('rooms').value||+$('size').value<70||$('civil').checked||$('recent').checked
+ c.eligible=c.rows.length>0||(!c.all.length&&!needsListing)
  c.rent=median(c.rows.map(r=>r.rent))
- c.range=bounds(c.rows)
+ c.range=c.rows.length?bounds(c.rows):'待核实'
  c.civil=c.rows.filter(r=>r.utility==='民').length
  c.extra=extra
  c.costReady=feeKeys.every(k=>Number.isFinite(extra[k]))
  const costs=c.rows.map(r=>r.rent+(extra.water??0)+(extra.power??0)+(extra.parking??0)+(extra.charging??0)+(extra.property??0)*r.area)
  c.cost=median(costs)
  c.hasFees=feeKeys.some(k=>Number.isFinite(extra[k]))
- c.roomLabel=[1,2].filter(k=>c.rows.some(r=>r.rooms===k)).join('、')+'室'
+ c.roomLabel=c.rows.length?[1,2].filter(k=>c.rows.some(r=>r.rooms===k)).join('、')+'室':'待核实'
  c.parking=extra.facility||'待核实'
 }
 function sourcePanel(c){
@@ -64,7 +66,7 @@ function sourcePanel(c){
  '<div class="rentStudy"><section><strong>'+money(c.rent)+'/月</strong><b>'+bounds(rows)+'</b></section>'+info+'</div>'+
  '<p>中位数与最低–最高价按当前户型、面积、日期和水电条件计算。'+(rows.length<3?'样本不足 3 条，谨慎比较。':'')+'民水民电标注 '+c.civil+' 条，其他未确认。</p>'+
  '<details class="listings"><summary>逐条查看面积、更新日期与来源</summary>'+rows.map(r=>
- '<div><section><b>'+money(r.rent)+'</b><span>'+r.rooms+'室 · '+r.area+'㎡</span>'+(r.id?'<a href="https://hz.zu.anjuke.com/fangyuan/'+r.id+'" target="_blank" rel="noopener noreferrer">安居客 ↗</a>':'自填')+'</section><small>'+esc(r.origin)+' · '+r.date+' · '+(r.utility==='民'?'标注民水民电':r.utility==='商'?'标注商水商电':'水电待核')+'</small></div>').join('')+'</details>':'<p>当前条件下暂无完整样本。</p>')
+ '<div><section><b>'+money(r.rent)+'</b><span>'+r.rooms+'室 · '+r.area+'㎡</span>'+(r.id?'<a href="https://hz.zu.anjuke.com/fangyuan/'+r.id+'" target="_blank" rel="noopener noreferrer">安居客 ↗</a>':'自填')+'</section><small>'+esc(r.origin)+' · '+r.date+' · '+(r.utility==='民'?'标注民水民电':r.utility==='商'?'标注商水商电':'水电待核')+'</small></div>').join('')+'</details>':'<p class="unverified">租金待核实 · 暂无符合条件的小户型整租样本。仅按已知指标评分，尚未确认有适合 1–2 人的房源。</p>')
 }
 function costForm(c,e,fields,field){
  const extra=s.details[c.id]??={}
