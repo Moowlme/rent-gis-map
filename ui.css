@@ -91,3 +91,13 @@ td button{color:var(--green);font-weight:bold;border:0;padding:4px 0}
 td.best{color:var(--green);background:#eaf7f1;font-weight:bold}
 @media(max-width:1160px){#legend b{display:none}}
 @media(max-width:640px){#layers{width:calc(100% - 36px);max-height:calc(100% - 78px);top:62px}#legend{padding:5px 6px}#bands button{padding:5px 4px}#bands .patch{width:17px;height:14px}#routeInfo{bottom:66px}.scrollTable{max-width:78vw}.filters h1{font-size:19px}#fav{font-size:12px;gap:3px}}
+.toggles,.marketLine,.costRow{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.toggles{font-size:12px;color:#486763;padding-top:10px}.toggles label{display:flex;align-items:center;gap:3px}
+.marketLine{margin:4px 0}.marketLine small:last-child{color:var(--green)}.expense{font-size:11px;color:#82724e}
+.rentStudy{border:1px solid #d2e6de;padding:7px 14px;border-radius:12px;background:#f8fbfa}
+.rentStudy strong{font-size:19px;color:var(--green)}.rentStudy section+section{border-top:1px solid var(--line);padding-top:7px}
+.listings summary{color:var(--green);cursor:pointer;font-size:13px;font-weight:bold}
+.listings div{padding:6px 0;border-bottom:1px solid var(--line)}.listings section{margin:2px 0}
+.costRow{margin:9px 0}.costRow select{font-size:13px}
+#edit .metrics{max-height:260px;overflow:auto}
+@media(max-width:640px){#results{max-height:90dvh;min-height:520px}.filters{padding-top:12px}.search{margin:9px 0}.rentStudy section{font-size:12px}}
