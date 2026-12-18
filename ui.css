@@ -114,3 +114,8 @@ td.best{color:var(--green);background:#eaf7f1;font-weight:bold}
 @media(max-width:650px){#scale{top:68px}#scale i{width:58px}}
 .leader{position:absolute;left:50%;top:50%;height:2px;background:#277935;transform-origin:left center;pointer-events:none}
 .unverified{color:#805916;background:#fff5df;padding:4px 8px;font-size:13px;font-weight:600;border-radius:6px}
+#survey{font-size:13px;width:100%;margin:8px 0 0;color:var(--green)}
+#bands{flex-wrap:wrap;justify-content:center}
+#legend{max-width:96%;width:max-content}
+@media(max-width:1350px){#legend b{display:none}}
+@media(max-width:520px){#bands button{font-size:11px;gap:3px;padding:4px 2px}#bands .patch{width:13px}}
